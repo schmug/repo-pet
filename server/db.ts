@@ -89,4 +89,51 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// Repo Pet queries
+import { repoCaches, petRequests, InsertRepoCache, InsertPetRequest } from "../drizzle/schema";
+import { and } from "drizzle-orm";
+
+export async function getRepoCache(owner: string, repo: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db
+    .select()
+    .from(repoCaches)
+    .where(and(eq(repoCaches.owner, owner), eq(repoCaches.repo, repo)))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function upsertRepoCache(data: InsertRepoCache) {
+  const db = await getDb();
+  if (!db) return;
+
+  await db
+    .insert(repoCaches)
+    .values(data)
+    .onDuplicateKeyUpdate({
+      set: {
+        stars: data.stars,
+        forks: data.forks,
+        openIssues: data.openIssues,
+        primaryLanguage: data.primaryLanguage,
+        healthScore: data.healthScore,
+        happinessScore: data.happinessScore,
+        commitCount30d: data.commitCount30d,
+        contributorCount: data.contributorCount,
+        issueCloseRate: data.issueCloseRate,
+        prMergeRate: data.prMergeRate,
+        lastCommitDays: data.lastCommitDays,
+        cachedAt: new Date(),
+      },
+    });
+}
+
+export async function logPetRequest(owner: string, repo: string) {
+  const db = await getDb();
+  if (!db) return;
+
+  await db.insert(petRequests).values({ owner, repo });
+}
